@@ -581,7 +581,7 @@ std::vector<Scene> Scenes() {
     } });
     scenes.push_back({ L"focus-settings-source", [] {
         AuthUiState state = Settings(true, ModSource::Modrinth, L"", L"", true);
-        state.settingsSelected = 2;
+        state.settingsSelected = 4;
         return state;
     } });
     scenes.push_back({ L"focus-profile-grid", [] {
@@ -647,7 +647,7 @@ std::vector<Scene> Scenes() {
         scenes.push_back({ L"theme-" + slug + L"-settings", [id] {
             themes::SetTheme(id);
             AuthUiState state = Settings(true, ModSource::Modrinth, L"", L"Theme set to this one.", true);
-            state.settingsSelected = 5;
+            state.settingsSelected = 7;
             return state;
         } });
         scenes.push_back({ L"theme-" + slug + L"-mods", [id] {

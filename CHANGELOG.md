@@ -44,7 +44,11 @@ Notable changes to Bandit Launcher. Nightly packages are numbered by build revis
 
 **Backing up a NeoForge profile works.** NeoForge keeps a cache of the jars bundled inside mods in very deep folders, and Backup failed on them because the path was too long for the console. Backup, Duplicate and deleting a profile now handle paths of any length.
 
-**Files with long names download reliably.** Files now download into a short temporary folder first and are then moved into place, so a file with a very long name, like NeoForge's listenablefuture jar, stays under the console's path length limit.
+## 2026-11-25
+
+### Fixed
+
+**NeoForge packs download and start again.** Pressing Play on a NeoForge profile stopped with an error about listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar, because its download path was too long for the console. Files now download into a short temporary folder first and are then moved into place.
 
 ## 2026-11-13
 
@@ -76,17 +80,23 @@ Notable changes to Bandit Launcher. Nightly packages are numbered by build revis
 
 **Larger modpacks should install.** Packs over 128 MB were refused, which ruled out many packs that bundle resource packs, shaders or worlds. The limit is now 2 GB, and pack files are written straight to storage while they install, so a large pack needs no more memory than a small one. Packs imported through Remote Files are still limited to 128 MB per upload.
 
+## 2026-11-03
+
+### Fixed
+
+**The mouse cursor in Minecraft should reach the whole screen again.** Since the 1440p and 4K update, the game was given mouse positions for an 854 by 480 window, the size Minecraft asks for before the launcher resizes it. The cursor could only reach the top left part of the screen, and clicks landed up and to the left of where it was drawn.
+
+**Fixes from the main channel that this channel had missed are back in.** Closing Minecraft should shut its graphics down cleanly, so the launcher is in a good state if the game is started again. Minecraft is told the real screen size after it starts and when fullscreen is toggled. The mouse cursor no longer changes what the game has set up for drawing, and copying and pasting text no longer leaks memory.
+
 ## 2026-11-02
 
 ### Fixed
 
-**A change earlier today that stopped the mouse moving in Minecraft menus has been undone.** Menus take mouse movement the way they did before.
+**A mouse plugged into the console should click where the cursor is on the title screen and other menus.** Until a world was joined, the launcher treated menus as gameplay unless the controller mod was installed, so the mouse cursor was not drawn or kept on screen and clicks drifted away from it. Menus are now treated as menus from the start. A change earlier today that stopped the mouse moving in menus has also been undone.
 
 ## 2026-11-01
 
 ### Fixed
-
-**Mouse positions at 1440p and 4K are converted for the game.** At those resolutions a mouse plugged into the console reported its position in a smaller scale than the game reads. The position is now converted first.
 
 **1.12.2 no longer tries to download Linux libraries.** Preparing Minecraft 1.12.2 with Forge could stop with a download failure on a Linux only netty file the console never uses. Those files are no longer in the download list. If a download still fails on 1.12.2, send the `mc_launch.log` from the launcher's log folder.
 

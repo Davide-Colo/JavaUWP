@@ -602,7 +602,7 @@ static void ShowChangelogScreen(
 }
 
 static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, AuthUiState& state) {
-    constexpr int kSettingsRows = 6;
+    constexpr int kSettingsRows = 8;
     WriteLog(L"Settings page opened");
 
     state.showMainMenu = false;
@@ -612,6 +612,9 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
     state.showSettings = true;
     state.settingsSelected = 0;
     state.settingsNote.clear();
+    const MouseSensitivity sensitivity = LoadMouseSensitivity();
+    state.settingsMenuMouseSpeed = sensitivity.menu;
+    state.settingsGameMouseSpeed = sensitivity.game;
     state.settingsConfigured = telemetry::Configured();
     state.settingsReportingOn = telemetry::ConsentGranted();
     state.settingsInstallId = telemetry::InstallIdText();
@@ -626,6 +629,8 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
 
     bool upWas = false;
     bool downWas = false;
+    bool leftWas = false;
+    bool rightWas = false;
     bool selectWas = false;
     bool backWas = false;
 
@@ -654,6 +659,16 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
             ABI::Windows::System::VirtualKey_GamepadDPadDown,
             ABI::Windows::System::VirtualKey_GamepadLeftThumbstickDown
         });
+        const bool leftDown = AnyVirtualKeyDown(window, {
+            ABI::Windows::System::VirtualKey_Left,
+            ABI::Windows::System::VirtualKey_GamepadDPadLeft,
+            ABI::Windows::System::VirtualKey_GamepadLeftThumbstickLeft
+        });
+        const bool rightDown = AnyVirtualKeyDown(window, {
+            ABI::Windows::System::VirtualKey_Right,
+            ABI::Windows::System::VirtualKey_GamepadDPadRight,
+            ABI::Windows::System::VirtualKey_GamepadLeftThumbstickRight
+        });
         const bool selectDown = AnyVirtualKeyDown(window, {
             ABI::Windows::System::VirtualKey_Enter,
             ABI::Windows::System::VirtualKey_Space,
@@ -674,7 +689,24 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
         if ((backDown && !backWas) || clickedBack) break;
 
         const int pressed = clicked >= 0 ? clicked : ((selectDown && !selectWas) ? state.settingsSelected : -1);
-        if (pressed == 0) {
+        const int speedRow = clicked >= 0 ? clicked : state.settingsSelected;
+        const int speedStep = leftDown && !leftWas ? -1 :
+            (rightDown && !rightWas ? 1 : (pressed == speedRow ? 1 : 0));
+        if (speedRow < 2 && speedStep != 0) {
+            MouseSensitivity next{state.settingsMenuMouseSpeed, state.settingsGameMouseSpeed};
+            int& percent = speedRow == 0 ? next.menu : next.game;
+            percent += speedStep * 25;
+            if (percent > 300) percent = 25;
+            if (percent < 25) percent = 300;
+            if (SaveMouseSensitivity(next)) {
+                state.settingsMenuMouseSpeed = next.menu;
+                state.settingsGameMouseSpeed = next.game;
+                ApplyMouseSensitivity(next);
+                state.settingsNote = Tr(L"Mouse sensitivity saved.");
+            } else {
+                state.settingsNote = Tr(L"Mouse sensitivity could not be saved.");
+            }
+        } else if (pressed == 2) {
             const bool turnOn = !state.settingsReportingOn;
             if (telemetry::SetConsent(turnOn ? telemetry::ConsentState::Always : telemetry::ConsentState::Never)) {
                 state.settingsReportingOn = turnOn;
@@ -690,14 +722,14 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
                     ? Tr(L"Reporting could not be turned on.")
                     : Tr(L"Reporting could not be turned off.");
             }
-        } else if (pressed == 1) {
+        } else if (pressed == 3) {
             if (telemetry::ResetInstallId()) {
                 state.settingsInstallId = telemetry::InstallIdText();
                 state.settingsNote = Tr(L"A new reporting id was created.");
             } else {
                 state.settingsNote = Tr(L"The reporting id could not be reset.");
             }
-        } else if (pressed == 2) {
+        } else if (pressed == 4) {
             const ModSource next = state.settingsModSource == ModSource::CurseForge
                 ? ModSource::Modrinth
                 : ModSource::CurseForge;
@@ -712,7 +744,7 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
             } else {
                 state.settingsNote = Tr(L"The mod source could not be changed.");
             }
-        } else if (pressed == 3) {
+        } else if (pressed == 5) {
             const bool turnOn = !state.settingsUpdateCheckOn;
             if (!updates::HasReleaseChannel()) {
                 state.settingsNote = Tr(L"This build is not published anywhere, so there is nothing to check.");
@@ -727,7 +759,7 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
             } else {
                 state.settingsNote = Tr(L"The update setting could not be saved.");
             }
-        } else if (pressed == 4) {
+        } else if (pressed == 6) {
             const std::vector<i18n::Language> languages = i18n::Languages();
             size_t next = 0;
             for (size_t i = 0; i < languages.size(); ++i) {
@@ -739,7 +771,7 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
                 ? Tr(L"No other languages are installed yet.")
                 : (saved ? Tr(L"Language changed.") : Tr(L"The language was changed but could not be saved."));
             state.settingsThemeName = themes::CurrentName();
-        } else if (pressed == 5) {
+        } else if (pressed == 7) {
             const std::vector<themes::Theme> all = themes::Themes();
             const std::wstring current = themes::CurrentId();
             size_t next = 0;
@@ -754,6 +786,8 @@ static void ShowSettingsPage(ICoreWindow* window, AuthScreenRenderer* renderer, 
 
         upWas = upDown;
         downWas = downDown;
+        leftWas = leftDown;
+        rightWas = rightDown;
         selectWas = selectDown;
         backWas = backDown;
         std::this_thread::sleep_for(std::chrono::milliseconds(16));

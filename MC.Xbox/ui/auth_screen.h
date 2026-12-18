@@ -757,8 +757,8 @@ private:
     void DrawSettings(const AuthUiState& state) {
         DrawHeader(Tr(L"Settings"));
 
-        const float rowH = 88.0f;
-        const float rowGap = 10.0f;
+        const float rowH = 72.0f;
+        const float rowGap = 8.0f;
         float rowY = T_ + 104.0f;
 
         auto row = [&](int index, const wchar_t* label, const wchar_t* sub, float controlW) {
@@ -767,8 +767,8 @@ private:
             FillRound(r, sel ? raised_ : surface_, 14.0f);
             if (sel) FocusRing(r, 14.0f);
             const float textRight = r.right - controlW - 44.0f;
-            DrawText(label, rowStrongFormat_.Get(), D2D1::RectF(r.left + 26.0f, r.top + 10.0f, textRight, r.top + 48.0f), text_);
-            DrawText(sub, smallMid_.Get(), D2D1::RectF(r.left + 26.0f, r.top + 46.0f, textRight, r.bottom - 10.0f), muted_);
+            DrawText(label, rowStrongFormat_.Get(), D2D1::RectF(r.left + 26.0f, r.top + 5.0f, textRight, r.top + 40.0f), text_);
+            DrawText(sub, smallMid_.Get(), D2D1::RectF(r.left + 26.0f, r.top + 38.0f, textRight, r.bottom - 6.0f), muted_);
             RegisterHit(launchhit::kSettingsRowBase + index, r);
             rowY = r.bottom + rowGap;
             return r;
@@ -779,13 +779,20 @@ private:
             DrawText(on ? Tr(L"On") : Tr(L"Off"), valueFormat_.Get(),
                 D2D1::RectF(r.right - 250.0f, r.top, r.right - 106.0f, r.bottom), on ? text_ : muted_);
         };
+        auto speed = [&](const D2D1_RECT_F& r, int percent) {
+            const std::wstring shown = std::to_wstring(percent) + L"%";
+            DrawIcon(L"\uE76C", D2D1::RectF(r.right - 56.0f, r.top, r.right - 22.0f, r.bottom), muted_);
+            DrawText(shown.c_str(), pillFormat_.Get(), D2D1::RectF(r.right - 146.0f, r.top, r.right - 56.0f, r.bottom), text_);
+            DrawIcon(L"\uE76B", D2D1::RectF(r.right - 180.0f, r.top, r.right - 146.0f, r.bottom), muted_);
+        };
 
-        {
-            const D2D1_RECT_F r = row(0, Tr(L"Send crash reports and usage stats"),
-                Tr(L"Crash reports and basic launch counts use the same setting."), 180.0f);
-            onOff(r, state.settingsReportingOn);
-        }
-        row(1, Tr(L"Reset the reporting id"), state.settingsInstallId.c_str(), 0.0f);
+        speed(row(0, Tr(L"Menu mouse sensitivity"), Tr(L"Launcher and Minecraft menus. Left/right to adjust."), 180.0f),
+            state.settingsMenuMouseSpeed);
+        speed(row(1, Tr(L"Game mouse sensitivity"), Tr(L"Mouse look in game. Minecraft sensitivity still applies."), 180.0f),
+            state.settingsGameMouseSpeed);
+        onOff(row(2, Tr(L"Send crash reports and usage stats"),
+            Tr(L"Crash reports and basic launch counts use the same setting."), 180.0f), state.settingsReportingOn);
+        row(3, Tr(L"Reset the reporting id"), state.settingsInstallId.c_str(), 0.0f);
         {
             const bool curseForge = state.settingsModSource == ModSource::CurseForge;
             const std::wstring sub = curseForge
@@ -794,8 +801,8 @@ private:
                     : TrFormat(L"API key saved ({0}).", { state.settingsCurseForgeKeyHint }))
                 : std::wstring(Tr(L"Modrinth needs no key. Switch to CurseForge to browse there instead."));
             const float segW = 164.0f;
-            const D2D1_RECT_F r = row(2, Tr(L"Mod download source"), sub.c_str(), segW * 2.0f + 8.0f);
-            const D2D1_RECT_F box = D2D1::RectF(r.right - 26.0f - segW * 2.0f - 8.0f, r.top + 20.0f, r.right - 26.0f, r.bottom - 20.0f);
+            const D2D1_RECT_F r = row(4, Tr(L"Mod download source"), sub.c_str(), segW * 2.0f + 8.0f);
+            const D2D1_RECT_F box = D2D1::RectF(r.right - 26.0f - segW * 2.0f - 8.0f, r.top + 13.0f, r.right - 26.0f, r.bottom - 13.0f);
             FillRound(box, MakeBrush(pal_.shade, 0.35f), 12.0f);
             for (int i = 0; i < 2; ++i) {
                 const D2D1_RECT_F seg = D2D1::RectF(box.left + 4.0f + i * segW, box.top + 4.0f, box.left + 4.0f + (i + 1) * segW, box.bottom - 4.0f);
@@ -804,19 +811,17 @@ private:
                 DrawText(i == 0 ? L"Modrinth" : L"CurseForge", pillFormat_.Get(), seg, on ? onLight_ : muted_);
             }
         }
+        onOff(row(5, Tr(L"Check for new versions"),
+            Tr(L"Asks GitHub which version is newest when the launcher opens. Nothing about you is sent."), 180.0f),
+            state.settingsUpdateCheckOn);
         {
-            const D2D1_RECT_F r = row(3, Tr(L"Check for new versions"),
-                Tr(L"Asks GitHub which version is newest when the launcher opens. Nothing about you is sent."), 180.0f);
-            onOff(r, state.settingsUpdateCheckOn);
-        }
-        {
-            const D2D1_RECT_F r = row(4, Tr(L"Language"), Tr(L"Anything that is not translated yet stays in English."), 300.0f);
+            const D2D1_RECT_F r = row(6, Tr(L"Language"), Tr(L"Anything that is not translated yet stays in English."), 300.0f);
             DrawIcon(L"\uE76C", D2D1::RectF(r.right - 56.0f, r.top, r.right - 22.0f, r.bottom), muted_);
             DrawText(state.settingsLanguageName.c_str(), valueFormat_.Get(),
                 D2D1::RectF(r.right - 380.0f, r.top, r.right - 66.0f, r.bottom), text_);
         }
         {
-            const D2D1_RECT_F r = row(5, Tr(L"Theme"),
+            const D2D1_RECT_F r = row(7, Tr(L"Theme"),
                 Tr(L"Make your own by adding a theme file to the themes folder in Remote Files."), 420.0f);
             DrawIcon(L"\uE76C", D2D1::RectF(r.right - 56.0f, r.top, r.right - 22.0f, r.bottom), muted_);
             const D2D1_RECT_F nameRect = D2D1::RectF(r.right - 380.0f, r.top, r.right - 66.0f, r.bottom);
@@ -832,10 +837,11 @@ private:
 
         // the key page link as a QR code, only while curseforge is picked and has no key
         const bool showKeyQr = state.settingsModSource == ModSource::CurseForge && state.settingsCurseForgeKeyHint.empty();
-        const float keyQrSize = 170.0f;
+        // smaller than on main, the mouse sensitivity row leaves less room below the rows
+        const float keyQrSize = 136.0f;
         if (showKeyQr) {
             if (curseForgeKeyQr_.empty()) curseForgeKeyQr_ = GenerateLoginQrMatrix(modsource::kCurseForgeKeyUrl);
-            const D2D1_RECT_F card = D2D1::RectF(R_ - keyQrSize, rowY + 14.0f, R_, rowY + 14.0f + keyQrSize);
+            const D2D1_RECT_F card = D2D1::RectF(R_ - keyQrSize, rowY + 10.0f, R_, rowY + 10.0f + keyQrSize);
             FillRound(card, MakeBrush(0xFFFFFF), 14.0f);
             DrawQr(curseForgeKeyQr_, D2D1::RectF(card.left + 12.0f, card.top + 12.0f, card.right - 12.0f, card.bottom - 12.0f));
             DrawText(Tr(L"CurseForge key"), smallMid_.Get(),
@@ -845,13 +851,13 @@ private:
             state.settingsConfigured
                 ? Tr(L"Reports use a random id and include launcher and Minecraft versions, loader details, launch stage, memory totals and a mod list hash. Mod jar names and project ids can be sent when a crash needs them. A crash trace can include exception text and Java class names. The launcher does not add your account, gamertag, worlds or access token. Common user and app storage paths are scrubbed. The id stays the same until it is reset.")
                 : Tr(L"No reporting server is configured on this install, so nothing can be sent either way."),
-            captionFormat_.Get(), L_ + 4.0f, rowY + 14.0f, R_ - L_ - 8.0f - (showKeyQr ? keyQrSize + 300.0f : 0.0f), 130.0f, muted_);
+            captionFormat_.Get(), L_ + 4.0f, rowY + 10.0f, R_ - L_ - 8.0f - (showKeyQr ? keyQrSize + 300.0f : 0.0f), 110.0f, muted_);
 
         if (!state.settingsNote.empty()) {
             DrawText(state.settingsNote.c_str(), smallMid_.Get(),
                 D2D1::RectF(L_, B_ - 92.0f, R_, B_ - 56.0f), accent_);
         }
-        DrawFooter(Tr(L"Press B or select Back to return to the launcher."));
+        DrawFooter(Tr(L"Left/right adjusts sensitivity. B returns to the launcher."));
     }
 
     void DrawCrash(const AuthUiState& state) {
