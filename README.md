@@ -1,3 +1,5 @@
+Personal Fork of Bandit launcher, all credits go to him
+
 # Bandit Launcher
 
 ![Pre-release](https://img.shields.io/badge/status-pre%20release-2ea44f)
