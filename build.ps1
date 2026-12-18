@@ -68,8 +68,10 @@ $nativesSourceDir = Get-ConfigPath "NativesDir"
 $certDir = Get-ConfigPath "CertificateDir"
 $mcBuildDir = Join-Path $buildDir "MC.Xbox"
 $glfwBuildDir = Join-Path $buildDir "glfw_shim"
+$imm32BuildDir = Join-Path $buildDir "imm32_stub"
 $mcExe = Join-Path $mcBuildDir "MC.Xbox.exe"
 $shimDll = Join-Path $glfwBuildDir "glfw.dll"
+$imm32Dll = Join-Path $imm32BuildDir "imm32.dll"
 $currentJavaMajor = (@(Import-Csv (Join-Path $root $ProjectConfig.VersionCatalog) -Delimiter "`t" | Where-Object { $_.javaRuntime -eq "current" } | ForEach-Object { Get-MinecraftJavaMajorVersion $_.minecraftVersion }) | Measure-Object -Maximum).Maximum
 $jreSrc = Resolve-JavaHome -MajorVersion ([Math]::Max([int]$currentJavaMajor, [int]$ProjectConfig.JavaRelease))
 $jre21Src = Resolve-JavaHomeExact -MajorVersion 21
@@ -421,6 +423,10 @@ Write-Host "=== Building GLFW CoreWindow shim ==="
 & (Join-Path $root "glfw_shim\build_glfw.ps1") -OutputDir $glfwBuildDir
 if (-not (Test-Path $shimDll)) { throw "GLFW shim DLL missing after build: $shimDll" }
 
+Write-Host "=== Building IMM32 UWP stub ==="
+& (Join-Path $root "patch\imm32_stub\build_imm32_stub.ps1") -OutputDir $imm32BuildDir
+if (-not (Test-Path $imm32Dll)) { throw "IMM32 stub DLL missing after build: $imm32Dll" }
+
 if (Test-Path (Join-Path $root "compat_mod\build_compat_mod.ps1")) {
     Write-Host "=== Building Xbox compatibility mod ==="
     & (Join-Path $root "compat_mod\build_compat_mod.ps1")
@@ -677,6 +683,10 @@ if (Test-Path $jnaJar) {
 
 Write-Host "Copying GLFW shim..."
 Copy-Item $shimDll (Join-Path $pkg "natives\glfw.dll") -Force
+
+Write-Host "Copying IMM32 UWP stub..."
+Copy-Item $imm32Dll (Join-Path $pkg "imm32.dll") -Force
+Copy-Item $imm32Dll (Join-Path $pkg "natives\imm32.dll") -Force
 
 Write-Host "Copying Mesa runtime..."
 $mesaRuntime = Resolve-MesaRuntimeDir -MesaRuntimeDir $MesaRuntimeDir

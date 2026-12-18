@@ -117,6 +117,11 @@ void CleanroomBeforeLaunch(const LoaderPreLaunchContext& ctx) {
             L"renderDistance:8\n"
             L"mipmapLevels:2\n"
             L"useVbo:true\n"
+            L"fancyGraphics:false\n"
+            L"renderClouds:false\n"
+            L"enableVsync:false\n"
+            L"ao:1\n"
+            L"maxFps:120\n"
             L"entityShadows:false\n"
             L"particles:1\n";
         if (WriteTextFile(optionsPath, consoleSafeOptions)) {
@@ -162,6 +167,8 @@ void CleanroomAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string
     vmOptions.push_back("-XX:MaxMetaspaceSize=384M");
     vmOptions.push_back("-XX:ReservedCodeCacheSize=128M");
     vmOptions.push_back("-XX:+UseStringDeduplication");
+    vmOptions.push_back("-XX:+ParallelRefProcEnabled");
+    vmOptions.push_back("-XX:ConcGCThreads=1");
     vmOptions.push_back("-XX:G1PeriodicGCInterval=15000");
     WriteLog(L"Cleanroom JVM memory: -Xmx2304M -XX:MaxDirectMemorySize=768M -XX:MaxMetaspaceSize=384M -XX:ReservedCodeCacheSize=128M (+StringDedup, G1PeriodicGC=15s)");
     vmOptions.push_back("-Dfile.encoding=UTF-8");
