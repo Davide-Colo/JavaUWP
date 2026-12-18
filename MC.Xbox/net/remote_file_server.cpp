@@ -685,7 +685,7 @@ input,select{min-height:42px;min-width:0;max-width:100%;padding:8px 12px;backgro
         }
 
         if (method == "GET" && path == "/") {
-            SendHttpResponse(s, 200, "OK", "text/html; charset=utf-8", Layout("Bandit Launcher", HomeHtml(query)));
+            SendHttpResponse(s, 200, "OK", "text/html; charset=utf-8", Layout("Cleanroom Launcher", HomeHtml(query)));
         } else if (method == "GET" && path == "/browse") {
             SendHttpResponse(s, 200, "OK", "text/html; charset=utf-8", ExplorerHtml(query));
         } else if (method == "GET" && path == "/api/list") {

@@ -2570,7 +2570,7 @@ void ShowModsPage(
     compat::RefreshAsync();
     state.showMainMenu = false;
     state.showModsPage = true;
-    state.title = L"Bandit Launcher";
+    state.title = L"Cleanroom Launcher";
     state.selectedModsTab = 0;
     state.selectedModIndex = 0;
     state.modsFocus = 0;

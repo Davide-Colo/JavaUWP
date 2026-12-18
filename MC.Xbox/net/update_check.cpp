@@ -29,14 +29,7 @@ struct Channel {
 };
 
 const Channel* ActiveChannel() {
-    static const Channel channels[] = {
-        { L"nightly", L"main" },
-        { L"stable", L"stable" },
-        { L"nightly-native", L"main-native" },
-    };
-    for (const Channel& channel : channels) {
-        if (wcscmp(kReleaseChannelW, channel.name) == 0) return &channel;
-    }
+    // Fork builds do not check upstream veroxsity/JavaUWP releases.
     return nullptr;
 }
 
