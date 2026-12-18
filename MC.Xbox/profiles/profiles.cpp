@@ -79,15 +79,15 @@ std::wstring MakeTargetId(const std::wstring& minecraftVersion, const std::wstri
 
 LaunchTarget DefaultLaunchTarget() {
     LaunchTarget t;
-    t.minecraftVersion = kDefaultMinecraftVersionW;
-    t.loader = L"fabric";
-    t.controllerProvider = L"fabric";
-    t.loaderVersion = a2w(kDefaultFabricLoaderVersion);
+    t.minecraftVersion = L"1.12.2";
+    t.loader = L"cleanroom";
+    t.controllerProvider = L"cleanroom";
+    t.loaderVersion = L"0.3.35-alpha";
     t.targetId = MakeTargetId(t.minecraftVersion, t.loader, t.loaderVersion);
-    t.displayName = t.minecraftVersion + L" Fabric";
-    t.javaRuntime = L"current";
-    t.supportLevel = L"supported";
-    t.notes = L"Current launcher default";
+    t.displayName = L"1.12.2 Forge";
+    t.javaRuntime = L"java21";
+    t.supportLevel = L"experimental";
+    t.notes = L"Forge 1.12.2 through Cleanroom on Java 21 and LWJGL 3";
     return t;
 }
 

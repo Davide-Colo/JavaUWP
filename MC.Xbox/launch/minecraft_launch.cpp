@@ -1379,16 +1379,32 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
                 firstFrameSent = true;
                 telemetry::SendFirstFrame();
             }
-            if ((seconds % 5) != 0) continue;
-            if (javaMainRunning.load()) {
+            if (!javaMainRunning.load()) break;
+
+            const bool heartbeatDue = (seconds % 5) == 0;
+            const bool sampleDue = heartbeatDue || (seconds % 2) == 0;
+            if (sampleDue) {
                 unsigned long long limitMb = 0;
                 unsigned long long usedMb = 0;
                 if (ReadAppMemoryBudget(limitMb, usedMb)) {
-                    WriteLogF(L"%s.main still running after %u seconds, app memory %llu of %llu MB",
-                        effectiveMainClass.c_str(), seconds, usedMb, limitMb);
-                } else {
+                    const unsigned long long headroomMb = limitMb > usedMb ? (limitMb - usedMb) : 0;
+                    const unsigned long long pct = limitMb > 0 ? (usedMb * 100ull) / limitMb : 0;
+                    if (pct >= 90) {
+                        WriteLogF(L"[MEM CRITICAL] %s.main at %us: app memory %llu of %llu MB (%llu%%, headroom %llu MB)",
+                            effectiveMainClass.c_str(), seconds, usedMb, limitMb, pct, headroomMb);
+                    } else if (pct >= 80) {
+                        WriteLogF(L"[MEM WARN] %s.main at %us: app memory %llu of %llu MB (%llu%%, headroom %llu MB)",
+                            effectiveMainClass.c_str(), seconds, usedMb, limitMb, pct, headroomMb);
+                    } else if (heartbeatDue) {
+                        WriteLogF(L"%s.main still running after %u seconds, app memory %llu of %llu MB (headroom %llu MB)",
+                            effectiveMainClass.c_str(), seconds, usedMb, limitMb, headroomMb);
+                    }
+                } else if (heartbeatDue) {
                     WriteLogF(L"%s.main still running after %u seconds", effectiveMainClass.c_str(), seconds);
                 }
+            }
+
+            if (heartbeatDue) {
                 const bool dumpDue = alwaysDumpThreads
                     ? (seconds == 15 || (seconds >= 30 && (seconds % 30) == 0))
                     : (seconds == 15 || seconds == 45);

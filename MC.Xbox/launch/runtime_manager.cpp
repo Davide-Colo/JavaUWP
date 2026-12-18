@@ -1178,13 +1178,14 @@ MinecraftVersionInfo ResolveVersionInfo(const std::wstring& packageDir, const st
             info.neoForgeBinaryPatcherVersion);
     }
 
-    if (info.assetIndex.empty() && isDefault) info.assetIndex = a2w(kMinecraftAssetIndex);
-    if (info.launchVersion.empty() && isDefault) info.launchVersion = a2w(kFabricLaunchVersion);
+    const bool isFabricDefault = isDefault && IsLoader(target.loader, LoaderId::Fabric);
+    if (info.assetIndex.empty() && isFabricDefault) info.assetIndex = a2w(kMinecraftAssetIndex);
+    if (info.launchVersion.empty() && isFabricDefault) info.launchVersion = a2w(kFabricLaunchVersion);
 
     const std::wstring perVersionMods = packageDir + L"\\runtime\\version-mods\\" + target.targetId;
     if (GetFileAttributesW(perVersionMods.c_str()) != INVALID_FILE_ATTRIBUTES) {
         info.bundledModsDir = perVersionMods;
-    } else if (isDefault) {
+    } else if (isFabricDefault) {
         info.bundledModsDir = packageDir + L"\\runtime\\bundled-mods";
     } else if (IsLoader(target.loader, LoaderId::Fabric) || target.controllerProvider != L"none") {
         info.missingBundledModsDir = perVersionMods;

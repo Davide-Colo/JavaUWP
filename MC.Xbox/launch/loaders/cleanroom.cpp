@@ -108,6 +108,21 @@ void CleanroomBeforeLaunch(const LoaderPreLaunchContext& ctx) {
     SeedConfigSetting(ctx.gameDir, L"forge.cfg",
         L"B:inputMethodBlockingEnabled=true", L"B:inputMethodBlockingEnabled=false",
         L"# Configuration file\n\nclient {\n    B:inputMethodBlockingEnabled=false\n}\n");
+
+    // seed console-safe video/memory defaults on first launch without overwriting user settings
+    const std::wstring optionsPath = ctx.gameDir + L"\\options.txt";
+    if (GetFileAttributesW(optionsPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        EnsureDirectoryTree(ctx.gameDir);
+        const std::wstring consoleSafeOptions =
+            L"renderDistance:8\n"
+            L"mipmapLevels:2\n"
+            L"useVbo:true\n"
+            L"entityShadows:false\n"
+            L"particles:1\n";
+        if (WriteTextFile(optionsPath, consoleSafeOptions)) {
+            WriteLog(L"Seeded console-safe options.txt for Cleanroom 1.12.2 (renderDistance=8, mipmapLevels=2)");
+        }
+    }
 }
 
 void CleanroomAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPath, LoaderJvmSetupResult& result) {
@@ -140,10 +155,15 @@ void CleanroomAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPa
 
 void CleanroomAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& vmOptions) {
     (void)ctx;
-    // 1.12 chunk upload buffers outgrow the usual 512M direct memory cap, so some heap moves over to it
-    vmOptions.push_back("-Xmx2560M");
-    vmOptions.push_back("-XX:MaxDirectMemorySize=1G");
-    WriteLog(L"Cleanroom JVM memory: -Xmx2560M -XX:MaxDirectMemorySize=1G");
+    // Leave ~600-800 MiB headroom below the 5120 MiB Xbox UMA cap for OS/hypervisor/GPU driver:
+    // 2304M heap + 768M direct + 384M metaspace + 128M codecache = ~3584M JVM ceiling
+    vmOptions.push_back("-Xmx2304M");
+    vmOptions.push_back("-XX:MaxDirectMemorySize=768M");
+    vmOptions.push_back("-XX:MaxMetaspaceSize=384M");
+    vmOptions.push_back("-XX:ReservedCodeCacheSize=128M");
+    vmOptions.push_back("-XX:+UseStringDeduplication");
+    vmOptions.push_back("-XX:G1PeriodicGCInterval=15000");
+    WriteLog(L"Cleanroom JVM memory: -Xmx2304M -XX:MaxDirectMemorySize=768M -XX:MaxMetaspaceSize=384M -XX:ReservedCodeCacheSize=128M (+StringDedup, G1PeriodicGC=15s)");
     vmOptions.push_back("-Dfile.encoding=UTF-8");
     if (VerboseLoggingEnabled()) {
         vmOptions.push_back("-Dforge.logging.console.level=debug");

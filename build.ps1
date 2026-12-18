@@ -430,14 +430,18 @@ Write-Host "=== Building GLFW CoreWindow shim ==="
 & (Join-Path $root "glfw_shim\build_glfw.ps1") -OutputDir $glfwBuildDir -MouseSupportLib $mouseSupportLib -MouseSupportInclude (Join-Path $root "mouse_support")
 if (-not (Test-Path $shimDll)) { throw "GLFW shim DLL missing after build: $shimDll" }
 
-Write-Host "=== Building Xbox compatibility mod ==="
-& (Join-Path $root "compat_mod\build_compat_mod.ps1")
+if (Test-Path (Join-Path $root "compat_mod\build_compat_mod.ps1")) {
+    Write-Host "=== Building Xbox compatibility mod ==="
+    & (Join-Path $root "compat_mod\build_compat_mod.ps1")
+}
 
-Write-Host "=== Building default Fabric controller mod ==="
-& (Join-Path $root "controller_mod\fabric\build_fabric_controller_mod.ps1") `
-    -MinecraftVersion $ProjectConfig.MinecraftVersion `
-    -LoaderVersion $ProjectConfig.FabricLoaderVersion `
-    -OutputDir (Join-Path $gameDir "mods")
+if (Test-Path (Join-Path $root "controller_mod\fabric\build_fabric_controller_mod.ps1")) {
+    Write-Host "=== Building default Fabric controller mod ==="
+    & (Join-Path $root "controller_mod\fabric\build_fabric_controller_mod.ps1") `
+        -MinecraftVersion $ProjectConfig.MinecraftVersion `
+        -LoaderVersion $ProjectConfig.FabricLoaderVersion `
+        -OutputDir (Join-Path $gameDir "mods")
+}
 
 Write-Host "=== Assembling PackageContent ==="
 Remove-Item -Recurse -Force $pkg -ErrorAction SilentlyContinue
@@ -474,7 +478,9 @@ if (-not (Test-Path $recommendedModsSource)) {
 Copy-Item $recommendedModsSource (Join-Path $pkg "runtime\recommended-mods.json") -Force
 Write-Host "Recommended mods: $recommendedModsSource"
 
-& (Join-Path $root "scripts\build-bandit-pack.ps1") -OutFile (Join-Path $pkg "runtime\modpacks\bandit-pack.mrpack")
+if (Test-Path (Join-Path $root "config\bandit-pack\pack.json")) {
+    & (Join-Path $root "scripts\build-bandit-pack.ps1") -OutFile (Join-Path $pkg "runtime\modpacks\bandit-pack.mrpack")
+}
 
 # the launcher shows this when it cannot reach GitHub for a newer copy
 $changelogSource = Join-Path $root "CHANGELOG.md"
@@ -629,28 +635,30 @@ function Test-NeoForgeControllerTarget {
     return $Target.loader -eq "neoforge" -and $Target.controllerProvider -eq "neoforge"
 }
 
-$fabricLoaderVersions = @($ProjectConfig.FabricLoaderVersion) + @($fabricTargets | ForEach-Object { $_.loaderVersion }) |
-    Where-Object { $_ } |
-    Select-Object -Unique
-foreach ($loaderVersion in $fabricLoaderVersions) {
-    try {
-        Ensure-FabricLoaderJar -LoaderVersion $loaderVersion
-    } catch {
-        if ($loaderVersion -eq $ProjectConfig.FabricLoaderVersion) {
-            throw
+if ($fabricTargets.Count -gt 0) {
+    $fabricLoaderVersions = @($ProjectConfig.FabricLoaderVersion) + @($fabricTargets | ForEach-Object { $_.loaderVersion }) |
+        Where-Object { $_ } |
+        Select-Object -Unique
+    foreach ($loaderVersion in $fabricLoaderVersions) {
+        try {
+            Ensure-FabricLoaderJar -LoaderVersion $loaderVersion
+        } catch {
+            if ($loaderVersion -eq $ProjectConfig.FabricLoaderVersion) {
+                throw
+            }
+            Add-BuildFailure -Stage "Patched Fabric loader" -Target $loaderVersion -Reason $_.Exception.Message
         }
-        Add-BuildFailure -Stage "Patched Fabric loader" -Target $loaderVersion -Reason $_.Exception.Message
     }
-}
-if ($fabricLoaderVersions -contains "0.14.25") {
-    Ensure-TinyRemapperJar -TinyRemapperVersion "0.8.2"
-}
-# Bundled mods (compat mod, optionally diagnostics) live under runtime\bundled-mods.
-# App.cpp copies them into LocalState\game\mods on launch.
-foreach ($name in @("banditvault-xbox-compat-1.0.0.jar", "banditvault-fabric-controller-1.0.0.jar")) {
-    $source = Join-Path $gameDir "mods\$name"
-    if (-not (Test-JarComplete $source)) { throw "Required bundled mod missing or incomplete $source" }
-    Copy-Item -LiteralPath $source -Destination (Join-Path $pkg "runtime\bundled-mods\$name") -Force
+    if ($fabricLoaderVersions -contains "0.14.25") {
+        Ensure-TinyRemapperJar -TinyRemapperVersion "0.8.2"
+    }
+    # Bundled mods (compat mod, optionally diagnostics) live under runtime\bundled-mods.
+    # App.cpp copies them into LocalState\game\mods on launch.
+    foreach ($name in @("banditvault-xbox-compat-1.0.0.jar", "banditvault-fabric-controller-1.0.0.jar")) {
+        $source = Join-Path $gameDir "mods\$name"
+        if (-not (Test-JarComplete $source)) { throw "Required bundled mod missing or incomplete $source" }
+        Copy-Item -LiteralPath $source -Destination (Join-Path $pkg "runtime\bundled-mods\$name") -Force
+    }
 }
 
 Write-Host "Copying natives..."
@@ -729,18 +737,30 @@ function Copy-CachedVersionManifest {
 }
 
 $defaultDownloadManifest = Join-Path $pkg "download_manifest.tsv"
-Copy-CachedVersionManifest `
-    -MinecraftVersion $ProjectConfig.MinecraftVersion `
-    -Loader "fabric" `
-    -LoaderVersion $ProjectConfig.FabricLoaderVersion `
-    -OutputPath $defaultDownloadManifest
-
 $manifestsDir = Join-Path $pkg "runtime\manifests"
 Ensure-Dir $manifestsDir
-$defaultTargetId = "$($ProjectConfig.MinecraftVersion)-fabric-$($ProjectConfig.FabricLoaderVersion)"
-Ensure-Dir (Join-Path $pkg "runtime\version-mods\$defaultTargetId")
-foreach ($name in @("banditvault-xbox-compat-1.0.0.jar", "banditvault-fabric-controller-1.0.0.jar")) {
-    Copy-Item (Join-Path $pkg "runtime\bundled-mods\$name") (Join-Path $pkg "runtime\version-mods\$defaultTargetId\$name") -Force
+if ($fabricTargets.Count -gt 0) {
+    Copy-CachedVersionManifest `
+        -MinecraftVersion $ProjectConfig.MinecraftVersion `
+        -Loader "fabric" `
+        -LoaderVersion $ProjectConfig.FabricLoaderVersion `
+        -OutputPath $defaultDownloadManifest
+
+    $defaultTargetId = "$($ProjectConfig.MinecraftVersion)-fabric-$($ProjectConfig.FabricLoaderVersion)"
+    Ensure-Dir (Join-Path $pkg "runtime\version-mods\$defaultTargetId")
+    foreach ($name in @("banditvault-xbox-compat-1.0.0.jar", "banditvault-fabric-controller-1.0.0.jar")) {
+        Copy-Item (Join-Path $pkg "runtime\bundled-mods\$name") (Join-Path $pkg "runtime\version-mods\$defaultTargetId\$name") -Force
+    }
+} else {
+    $primaryTarget = $manifestTargets | Select-Object -First 1
+    if (-not $primaryTarget) { throw "No targets found in version catalog $versionCatalogSource" }
+    $primaryLoader = $primaryTarget.loader.ToLowerInvariant()
+    Copy-CachedVersionManifest `
+        -MinecraftVersion $primaryTarget.minecraftVersion `
+        -Loader $primaryLoader `
+        -LoaderVersion $primaryTarget.loaderVersion `
+        -OutputPath $defaultDownloadManifest
+    $defaultTargetId = "$($primaryTarget.minecraftVersion)-$primaryLoader-$($primaryTarget.loaderVersion)"
 }
 Copy-Item -Force $defaultDownloadManifest (Join-Path $manifestsDir "$defaultTargetId.tsv")
 Write-Host "Default per-version manifest: $defaultTargetId.tsv"
@@ -1252,15 +1272,17 @@ $xboxSecurityProperties = Join-Path $root "xbox_security.properties"
 Copy-Item $xboxSecurityProperties (Join-Path $pkg "xbox_security.properties") -Force
 Copy-PackagedJre -JavaHome $jreSrc -PackageRelativeDir "jre" -SecurityPropertiesPath $xboxSecurityProperties
 Copy-PackagedJre -JavaHome $jre21Src -PackageRelativeDir "jre21" -SecurityPropertiesPath $xboxSecurityProperties
-try {
-    $jre17Src = Resolve-JavaHomeExact -MajorVersion 17
-    Copy-PackagedJre -JavaHome $jre17Src -PackageRelativeDir "jre17" -SecurityPropertiesPath $xboxSecurityProperties
-    Build-JavaBaseUwpFilesystemPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-base-uwp-filesystem-17.jar") -WorkName "java_base_uwp_filesystem_patch_17"
-    Build-JavaZipfsRealpathPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-zipfs-realpath-17.jar") -WorkName "java_zipfs_realpath_patch_17"
-    Build-JavaDesktopUwpAwtPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-desktop-uwp-awt-17.jar") -WorkName "java_desktop_uwp_awt_patch_17"
-    Write-Host "Packaged Java 17 runtime for 1.18.x / 1.20.2-1.20.4 targets"
-} catch {
-    Add-BuildFailure -Stage "Java 17 JRE" -Target "javaRuntime=java17 targets" -Reason "$($_.Exception.Message). Needs JDK 17 on the build machine."
+if ($catalog | Where-Object { $_.javaRuntime -eq "java17" }) {
+    try {
+        $jre17Src = Resolve-JavaHomeExact -MajorVersion 17
+        Copy-PackagedJre -JavaHome $jre17Src -PackageRelativeDir "jre17" -SecurityPropertiesPath $xboxSecurityProperties
+        Build-JavaBaseUwpFilesystemPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-base-uwp-filesystem-17.jar") -WorkName "java_base_uwp_filesystem_patch_17"
+        Build-JavaZipfsRealpathPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-zipfs-realpath-17.jar") -WorkName "java_zipfs_realpath_patch_17"
+        Build-JavaDesktopUwpAwtPatch -JavaHome $jre17Src -OutputJar (Join-Path $pkg "java-desktop-uwp-awt-17.jar") -WorkName "java_desktop_uwp_awt_patch_17"
+        Write-Host "Packaged Java 17 runtime for java17 targets"
+    } catch {
+        Add-BuildFailure -Stage "Java 17 JRE" -Target "javaRuntime=java17 targets" -Reason "$($_.Exception.Message). Needs JDK 17 on the build machine."
+    }
 }
 Build-JavaBaseUwpFilesystemPatch -JavaHome $jreSrc -OutputJar (Join-Path $pkg "java-base-uwp-filesystem.jar") -WorkName "java_base_uwp_filesystem_patch_current"
 Build-JavaBaseUwpFilesystemPatch -JavaHome $jre21Src -OutputJar (Join-Path $pkg "java-base-uwp-filesystem-21.jar") -WorkName "java_base_uwp_filesystem_patch_21"
