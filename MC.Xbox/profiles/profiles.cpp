@@ -85,9 +85,9 @@ LaunchTarget DefaultLaunchTarget() {
     t.loaderVersion = L"0.3.35-alpha";
     t.targetId = MakeTargetId(t.minecraftVersion, t.loader, t.loaderVersion);
     t.displayName = L"1.12.2 Forge";
-    t.javaRuntime = L"java21";
+    t.javaRuntime = L"current";
     t.supportLevel = L"experimental";
-    t.notes = L"Forge 1.12.2 through Cleanroom on Java 21 and LWJGL 3";
+    t.notes = L"Forge 1.12.2 through Cleanroom on Java 25 and LWJGL 3";
     return t;
 }
 

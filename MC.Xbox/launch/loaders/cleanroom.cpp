@@ -161,8 +161,9 @@ void CleanroomAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPa
 void CleanroomAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& vmOptions) {
     (void)ctx;
     // Leave ~600-800 MiB headroom below the 5120 MiB Xbox UMA cap for OS/hypervisor/GPU driver:
-    // 2304M heap + 768M direct + 384M metaspace + 128M codecache = ~3584M JVM ceiling
+    // 2304M heap (+CompactObjectHeaders on Java 25) + 768M direct + 384M metaspace + 128M codecache
     vmOptions.push_back("-Xmx2304M");
+    vmOptions.push_back("-XX:+UseCompactObjectHeaders");
     vmOptions.push_back("-XX:MaxDirectMemorySize=768M");
     vmOptions.push_back("-XX:MaxMetaspaceSize=384M");
     vmOptions.push_back("-XX:ReservedCodeCacheSize=128M");
@@ -170,7 +171,7 @@ void CleanroomAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string
     vmOptions.push_back("-XX:+ParallelRefProcEnabled");
     vmOptions.push_back("-XX:ConcGCThreads=1");
     vmOptions.push_back("-XX:G1PeriodicGCInterval=15000");
-    WriteLog(L"Cleanroom JVM memory: -Xmx2304M -XX:MaxDirectMemorySize=768M -XX:MaxMetaspaceSize=384M -XX:ReservedCodeCacheSize=128M (+StringDedup, G1PeriodicGC=15s)");
+    WriteLog(L"Cleanroom JVM memory: -Xmx2304M +UseCompactObjectHeaders -XX:MaxDirectMemorySize=768M -XX:MaxMetaspaceSize=384M -XX:ReservedCodeCacheSize=128M (+StringDedup, G1PeriodicGC=15s)");
     vmOptions.push_back("-Dfile.encoding=UTF-8");
     if (VerboseLoggingEnabled()) {
         vmOptions.push_back("-Dforge.logging.console.level=debug");

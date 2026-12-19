@@ -1,2 +1,2 @@
 minecraftVersion	displayName	loader	loaderVersion	javaRuntime	supportLevel	controllerProvider	notes
-1.12.2	1.12.2 Forge	cleanroom	0.3.35-alpha	java21	experimental	cleanroom	Forge 1.12.2 through Cleanroom on Java 21 and LWJGL 3
+1.12.2	1.12.2 Forge	cleanroom	0.3.35-alpha	current	experimental	cleanroom	Forge 1.12.2 through Cleanroom on Java 25 and LWJGL 3
